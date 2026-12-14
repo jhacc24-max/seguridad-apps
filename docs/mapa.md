@@ -1,0 +1,56 @@
+---
+markmap:
+  colorFreezeLevel: 2
+  initialExpandLevel: 2
+---
+# Skill seguridad-apps
+
+## Siguiente paso
+- ⏳ Guardar la skill (tarjeta del canal)
+- ✅ Informe escrito
+
+## Investigación
+- ✅ OWASP Top 10:2025 y ASVS
+- ✅ OWASP LLM Top 10 2026
+- ✅ Libres elegidos con fecha y licencia
+- ✅ Ideas de herramientas de pago
+- ❓ Opengrep sin probar aquí
+
+## Skill
+- ✅ SKILL.md con activación sola
+- ✅ Tres modos: rápido, completo, incidente
+- ✅ Tabla de prioridad 🔴🟠🟡⚪
+- ✅ 9 listas de revisión
+
+## Herramientas
+- ✅ revisar.sh (escáner)
+- ✅ 17 reglas propias
+- ✅ cabeceras.sh
+- ✅ supabase-revision.sql
+- ✅ Plantillas: workflow, _headers, webhook
+
+## Pruebas
+- ✅ App de ejemplo: 13 fallos detectados
+- ✅ lector-datos: 2 avisos
+- ⏳ Probar en StockZap o botica
+- ⏳ Cabeceras en sitio publicado
+
+## Pendientes del usuario
+- ⏳ Migrar claves legacy de Supabase
+- ⏳ Activar push protection en GitHub
+- ⏳ Poner workflow en cada repo
+
+## Relaciones
+- Libres elegidos con fecha y licencia -> revisar.sh (escáner) : alimenta
+- Ideas de herramientas de pago -> 9 listas de revisión : alimenta
+- 17 reglas propias -> revisar.sh (escáner) : usa
+- revisar.sh (escáner) -> App de ejemplo: 13 fallos detectados : valida
+- revisar.sh (escáner) -> lector-datos: 2 avisos : valida
+- Guardar la skill (tarjeta del canal) -> Probar en StockZap o botica : bloquea
+- Plantillas: workflow, _headers, webhook -> Poner workflow en cada repo : alimenta
+- OWASP LLM Top 10 2026 -> 9 listas de revisión : alimenta
+- Opengrep sin probar aquí -> revisar.sh (escáner) : depende de
+- supabase-revision.sql -> Migrar claves legacy de Supabase : alimenta
+
+## Resúmenes
+- App de ejemplo: 13 fallos detectados + lector-datos: 2 avisos : pruebas hechas

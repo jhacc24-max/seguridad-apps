@@ -1,0 +1,13 @@
+# Cloudflare Pages: copiar como _headers en la carpeta que se publica (dist/ o public/).
+# Ajustar connect-src/img-src a los dominios que use la app. Probar primero con Content-Security-Policy-Report-Only.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(self), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# Archivos que nunca deben cachearse con datos viejos
+/sw.js
+  Cache-Control: no-cache

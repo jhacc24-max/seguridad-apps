@@ -1,0 +1,12 @@
+# Agregar al .npmrc del proyecto (npm >= 11.10)
+# No instalar versiones publicadas hace menos de 7 días (unidad: días en npm)
+min-release-age=7
+# No ejecutar scripts de instalación de dependencias (activar solo los necesarios a mano)
+ignore-scripts=true
+audit-level=high
+#
+# pnpm (pnpm-workspace.yaml):   minimumReleaseAge: 10080   # minutos = 7 días
+#                               onlyBuiltDependencies: [esbuild]   # solo los que necesitan compilar
+# Yarn 4 (.yarnrc.yml):         npmMinimalAgeGate: "7d"
+# Bun (bunfig.toml):            [install] minimumReleaseAge = "7d"
+# uv (pyproject/uv.toml):       exclude-newer = "7 days"

@@ -1,0 +1,194 @@
+# Reglas propias para Opengrep (o Semgrep CE). Licencia: las escribimos nosotros, uso libre.
+# Pensadas para PWAs con Supabase/Firebase, Edge Functions, bots de WhatsApp y scripts Python.
+rules:
+  - id: clave-secreta-supabase-en-frontend
+    message: "Clave secreta de Supabase (service_role / sb_secret) en código que puede llegar al navegador. Solo debe vivir en el servidor o Edge Functions."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      exclude: ["supabase/functions/**", "**/server/**", "**/api/**", "*.md", ".env.example", "**/.seguridad/**"]
+    patterns:
+      - pattern-regex: (?i)(service_role|sb_secret_[A-Za-z0-9_-]{8,}|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY)
+    metadata: {nivel: critico, referencia: "02-base-de-datos.md"}
+
+  - id: variable-publica-con-secreto
+    message: "Variable pública del bundler (VITE_/NEXT_PUBLIC_/EXPO_PUBLIC_) con nombre de secreto: termina en el navegador."
+    severity: ERROR
+    languages: [generic]
+    patterns:
+      - pattern-regex: (?i)(VITE_|NEXT_PUBLIC_|EXPO_PUBLIC_|PUBLIC_)[A-Z0-9_]*(SECRET|SERVICE_ROLE|PRIVATE|TOKEN|PASSWORD)[A-Z0-9_]*
+    metadata: {nivel: critico, referencia: "03-secretos.md"}
+
+  - id: innerhtml-con-dato-variable
+    message: "Asignar innerHTML/outerHTML con un valor variable permite XSS. Usa textContent o sanitiza con DOMPurify."
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: $EL.innerHTML = $V
+          - pattern: $EL.outerHTML = $V
+          - pattern: $EL.insertAdjacentHTML($P, $V)
+          - pattern: document.write($V)
+      - pattern-not: $EL.innerHTML = "..."
+      - pattern-not: $EL.outerHTML = "..."
+      - pattern-not: $EL.insertAdjacentHTML($P, "...")
+      - pattern-not: document.write("...")
+    metadata: {nivel: alto, referencia: "01-web.md A05"}
+
+  - id: dangerously-set-inner-html
+    message: "dangerouslySetInnerHTML: asegúrate de que el HTML pase por DOMPurify."
+    severity: WARNING
+    languages: [javascript, typescript]
+    pattern: <$T dangerouslySetInnerHTML={...} />
+    metadata: {nivel: medio, referencia: "01-web.md A05"}
+
+  - id: eval-o-new-function
+    message: "eval/new Function/setTimeout con texto ejecuta código arbitrario."
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: new Function(...)
+      - pattern: setTimeout("...", ...)
+    metadata: {nivel: alto, referencia: "01-web.md A05"}
+
+  - id: sql-concatenado
+    message: "SQL armado con texto del usuario (concatenación o ${}): usa parámetros."
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: $DB.query("..." + $X, ...)
+      - pattern: $DB.query(`...${$X}...`, ...)
+      - pattern: $DB.execute(`...${$X}...`, ...)
+      - pattern: $DB.unsafe(`...${$X}...`, ...)
+      - pattern: $DB.queryObject(`...${$X}...`)
+    metadata: {nivel: alto, referencia: "01-web.md A05"}
+
+  - id: sql-concatenado-python
+    message: "SQL armado con f-string/format/+ en Python: usa parámetros (%s / ?)."
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: $C.execute(f"...", ...)
+      - pattern: $C.execute("..." % $X, ...)
+      - pattern: $C.execute("..." + $X, ...)
+      - pattern: $C.execute("...".format(...), ...)
+    metadata: {nivel: alto, referencia: "01-web.md A05"}
+
+  - id: cors-abierto
+    message: "CORS con '*': limita a los dominios de la app, sobre todo si hay credenciales o la API cambia datos."
+    severity: WARNING
+    languages: [generic]
+    paths:
+      exclude: ["*.md", "**/.seguridad/**"]
+    pattern-regex: (?i)access-control-allow-origin['"]?\s*[:,=]\s*['"]\*['"]
+    metadata: {nivel: medio, referencia: "01-web.md CORS"}
+
+  - id: random-inseguro-para-secretos
+    message: "Math.random() no sirve para tokens, PIN, códigos o contraseñas. Usa crypto.getRandomValues / crypto.randomUUID."
+    severity: WARNING
+    languages: [generic]
+    pattern-regex: (?i)(token|pin|codigo|code|password|clave|secret|otp)[A-Za-z_]*\s*[:=][^\n;]*Math\.random\(
+    metadata: {nivel: alto, referencia: "01-web.md A04"}
+
+  - id: secreto-en-localstorage
+    message: "Guardar token/PIN/clave en localStorage lo deja al alcance de cualquier script (XSS)."
+    severity: WARNING
+    languages: [generic]
+    pattern-regex: (?i)localStorage\.setItem\(\s*['"][^'"]*(token|pin|password|clave|secret)[^'"]*['"]
+    metadata: {nivel: medio, referencia: "06-pwa-movil.md"}
+
+  - id: log-de-secretos
+    message: "Se imprime en log algo que parece secreto o variable de entorno completa."
+    severity: WARNING
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: console.log(..., process.env, ...)
+      - pattern: console.log(..., Deno.env.toObject(), ...)
+      - pattern-regex: (?i)console\.(log|info|debug)\([^)]*(secret|token|password|service_role|api_?key)
+    metadata: {nivel: medio, referencia: "01-web.md A09"}
+
+  - id: firebase-reglas-abiertas
+    message: "Reglas de Firebase que dejan leer/escribir a cualquiera o que caducan por fecha."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ["*.rules", "firestore.rules", "storage.rules", "database.rules.json"]
+    pattern-either:
+      - pattern-regex: allow\s+(read|write|read,\s*write|write,\s*read)\s*(:\s*if\s+true)?\s*;
+      - pattern-regex: request\.time\s*<\s*timestamp
+      - pattern-regex: '"\.(read|write)"\s*:\s*true'
+    metadata: {nivel: critico, referencia: "02-base-de-datos.md Firebase"}
+
+  - id: python-tls-desactivado
+    message: "verify=False desactiva la verificación HTTPS."
+    severity: WARNING
+    languages: [python]
+    pattern: requests.$M(..., verify=False, ...)
+    metadata: {nivel: alto, referencia: "06-pwa-movil.md NETWORK"}
+
+  - id: python-shell-true
+    message: "subprocess con shell=True y texto variable permite inyección de comandos."
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: subprocess.$F($CMD, ..., shell=True, ...)
+      - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+    metadata: {nivel: alto, referencia: "01-web.md A05"}
+
+  - id: python-yaml-load-inseguro
+    message: "yaml.load sin SafeLoader puede ejecutar código. Usa yaml.safe_load."
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: yaml.load(...)
+      - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+    metadata: {nivel: medio, referencia: "01-web.md A08"}
+
+  - id: salida-de-ia-a-html-o-sql
+    message: "La respuesta de un modelo de IA va directo a HTML/SQL. Valida con un esquema antes (LLM10)."
+    severity: WARNING
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: $EL.innerHTML = $RESP.choices[$I].message.content
+          - pattern: $EL.innerHTML = $RESP.content[$I].text
+          - pattern: $EL.innerHTML = $RESP.output_text
+          - pattern: $EL.innerHTML = $RESP.text()
+    metadata: {nivel: alto, referencia: "05-bots-ia.md LLM10"}
+
+  - id: subida-sin-limite-de-tamano
+    message: "Se lee el archivo subido completo sin límite de tamaño: un archivo gigante puede tumbar el servidor. Limitar (p. ej. 15 MB) y validar el tipo real."
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              async def $F(..., $X: UploadFile = $D, ...):
+                  ...
+          - pattern-inside: |
+              @$DEC(...)
+              async def $F(..., $X: UploadFile = $D, ...):
+                  ...
+      - pattern: await $X.read()
+    metadata: {nivel: alto, referencia: "01-web.md Subida de archivos"}
+
+  - id: ruta-armada-con-dato-del-cliente
+    message: "Un nombre que manda el cliente (Form/Query) se usa para armar una ruta o cargar un recurso: validar contra una lista blanca (evita ../ y lecturas fuera de la carpeta)."
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              async def $F(..., $N: $T = Form($...A), ...):
+                  ...
+          - pattern-inside: |
+              @$DEC(...)
+              async def $F(..., $N: $T = Form($...A), ...):
+                  ...
+      - pattern-either:
+          - pattern: $FUNC(..., $N, ...)
+      - metavariable-regex:
+          metavariable: $FUNC
+          regex: (?i).*(leer|cargar|load|open|read|path|ruta)$
+    metadata: {nivel: medio, referencia: "01-web.md A01"}

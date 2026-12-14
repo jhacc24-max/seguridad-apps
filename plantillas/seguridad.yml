@@ -1,0 +1,64 @@
+# Copiar a .github/workflows/seguridad.yml en cada repo.
+# Revisa secretos, dependencias, código y los propios workflows en cada push/PR y cada lunes.
+# Acciones fijadas por SHA (revisado 14-dic-2026). Actualizar con Dependabot (ecosistema github-actions).
+name: seguridad
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 13 * * 1"   # lunes 8:17 am Lima
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguridad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0            # historial completo para buscar secretos viejos
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27"
+          cache: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Instalar herramientas (versiones fijas)
+        run: |
+          go install github.com/betterleaks/betterleaks@v1.10.1
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
+          pip install --disable-pip-version-check zizmor==1.33.1 semgrep==1.189.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Secretos en el código y en el historial
+        run: betterleaks git . --redact --no-banner
+
+      - name: Dependencias con fallos conocidos
+        run: |
+          if ls package-lock.json pnpm-lock.yaml yarn.lock requirements*.txt uv.lock poetry.lock 2>/dev/null | grep -q .; then
+            osv-scanner scan source -r .
+          else echo "Sin lockfiles"; fi
+
+      - name: Código (reglas propias de la skill seguridad-apps)
+        env:
+          SEMGREP_ENABLE_VERSION_CHECK: "0"
+        run: |
+          if [ -f .seguridad/reglas.yml ]; then
+            semgrep scan --config .seguridad/reglas.yml --error --metrics=off --exclude node_modules --exclude dist .
+          else echo "Copiar reglas/apps-usuario.yml de la skill a .seguridad/reglas.yml"; fi
+
+      - name: Workflows de GitHub Actions
+        run: zizmor --offline --min-severity medium .github/workflows
