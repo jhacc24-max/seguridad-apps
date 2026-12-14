@@ -6,7 +6,7 @@ markmap:
 # Skill seguridad-apps
 
 ## Entrega
-- ✅ Skill guardada desde la tarjeta
+- ✅ Skill enviada a la tarjeta del canal
 - ✅ Archivos subidos al repo privado seguridad-apps
 - ✅ Informe escrito
 
