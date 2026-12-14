@@ -5,8 +5,9 @@ markmap:
 ---
 # Skill seguridad-apps
 
-## Siguiente paso
-- ⏳ Guardar la skill (tarjeta del canal)
+## Entrega
+- ✅ Skill guardada desde la tarjeta
+- ✅ Archivos subidos al repo privado seguridad-apps
 - ✅ Informe escrito
 
 ## Investigación
@@ -46,7 +47,7 @@ markmap:
 - 17 reglas propias -> revisar.sh (escáner) : usa
 - revisar.sh (escáner) -> App de ejemplo: 13 fallos detectados : valida
 - revisar.sh (escáner) -> lector-datos: 2 avisos : valida
-- Guardar la skill (tarjeta del canal) -> Probar en StockZap o botica : bloquea
+- Archivos subidos al repo privado seguridad-apps -> Probar en StockZap o botica : alimenta
 - Plantillas: workflow, _headers, webhook -> Poner workflow en cada repo : alimenta
 - OWASP LLM Top 10 2026 -> 9 listas de revisión : alimenta
 - Opengrep sin probar aquí -> revisar.sh (escáner) : depende de
