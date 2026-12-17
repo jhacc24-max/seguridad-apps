@@ -41,7 +41,15 @@ markmap:
 - ⏳ Activar push protection en GitHub
 - ⏳ Poner workflow en cada repo
 
+## Ampliación (16-dic)
+- ✅ Puntos numerados 1-31
+- ✅ Prueba real de RLS (11.4)
+- ✅ Grype y Gradle en dependencias
+- ✅ Servidor, Android, Excel, terceros, gasto
+- ⏳ Actualizar Betterleaks a v2 en plantilla
+
 ## Relaciones
+- Puntos numerados 1-31 -> Prueba real de RLS (11.4) : usa
 - Libres elegidos con fecha y licencia -> revisar.sh (escáner) : alimenta
 - Ideas de herramientas de pago -> 9 listas de revisión : alimenta
 - 17 reglas propias -> revisar.sh (escáner) : usa

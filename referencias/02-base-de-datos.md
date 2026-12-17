@@ -28,3 +28,12 @@
 - Regla 3-2-1: 3 copias, 2 lugares distintos, 1 fuera de la cuenta principal. Cifrados (age o `openssl enc -aes-256-gcm`/`gpg`) con frase guardada fuera del repo.
 - Probar restaurar una vez al mes en un proyecto de pruebas: un respaldo que no se restaura no existe.
 - Los respaldos y exportaciones `.sql`/`.csv` nunca van al repo (ya están en el `.gitignore` de `iniciar-proyecto`).
+
+## Probar que RLS funciona (punto 11.4 de la skill)
+Revisar las políticas no basta: hay que pedir los datos como lo haría un extraño.
+1. **Como extraño (clave publishable/anon, sin sesión).** Para cada tabla con datos de clientes, pagos o stock:
+   `curl -s "$SUPABASE_URL/rest/v1/<tabla>?select=*&limit=1" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"`
+   Debe responder `[]` o 401/403. Si devuelve filas → 🔴. La clave publishable es pública, pero tómala de `.env.example`/panel, nunca la secreta.
+2. **Como otro usuario.** Inicia sesión con un usuario de prueba A, copia una petición de una fila de B (cambia el id) y repítela con el token de A. Si ve, cambia o borra la fila de B → 🔴. Igual con `insert` poniendo `user_id` de B.
+3. **Pruebas automáticas (opcional, recomendado en apps con pagos):** `supabase test db` con pgTAP (los helpers de basejump sirven de ejemplo, pero no se actualizan desde 2024: copiar solo las funciones de crear usuario y cambiar de rol). Una prueba por tabla: anon no ve nada, A no ve lo de B, A no cambia el dueño. Corren en local o en CI sin tocar producción.
+4. **Postgres Language Server** (`postgres-language-server check`, MIT, de supabase-community): sin base revisa sintaxis y reglas de las migraciones; con la base local de Supabase corre además los advisors de seguridad (splinter). El hook de calidad lo usa en cada `.sql` editado con `--disable-db`.
