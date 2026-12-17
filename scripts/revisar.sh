@@ -188,6 +188,33 @@ PY
   linea ""
 fi
 
+# 7. Android, Docker y Excel con macros (puntos 17-19 de la skill)
+EXTRA=$(find "$DIR" \( -path '*/node_modules' -o -path '*/.git' -o -path '*/build' \) -prune -o \( -name AndroidManifest.xml -o -name network_security_config.xml -o -name 'capacitor.config.*' -o -name Dockerfile -o -name '*.bas' -o -name '*.cls' \) -print 2>/dev/null)
+if [[ -n "$EXTRA" ]]; then
+  linea "## 7. Android, Docker y Excel"
+  while IFS= read -r f; do
+    r="${f#$DIR/}"
+    case "$f" in
+      *AndroidManifest.xml)
+        [[ "$f" == */debug/* ]] && continue
+        grep -qs 'android:debuggable="true"' "$f" && hallazgo alto "$r: android:debuggable=\"true\" (quitar en release)"
+        grep -qs 'usesCleartextTraffic="true"' "$f" && hallazgo alto "$r: usesCleartextTraffic=\"true\" (permite HTTP sin cifrar)"
+        grep -qs 'android:allowBackup="true"' "$f" && hallazgo medio "$r: allowBackup=\"true\" (copia de datos sin control; falso si guarda datos de clientes)";;
+      *network_security_config.xml)
+        grep -qs 'cleartextTrafficPermitted="true"' "$f" && hallazgo alto "$r: cleartextTrafficPermitted=\"true\""
+        grep -qs 'src="user"' "$f" && hallazgo medio "$r: confía en certificados instalados por el usuario";;
+      *capacitor.config.*)
+        grep -qsE '^[^/]*url[\"\x27]?\s*:\s*[\"\x27]http' "$f" && hallazgo alto "$r: server.url apunta a un servidor (solo para desarrollo, quitar antes de publicar)";;
+      *Dockerfile)
+        grep -qsE '^\s*USER\s+' "$f" || hallazgo medio "$r: la imagen corre como root (falta USER)"
+        grep -qsiE '^\s*(ENV|ARG)\s+\S*(KEY|SECRET|TOKEN|PASSWORD)' "$f" && hallazgo alto "$r: posible secreto en ENV/ARG (queda dentro de la imagen)";;
+      *.bas|*.cls)
+        grep -qsiE '(sb_secret_|service_role|password\s*=\s*"|apikey\s*=\s*"|Bearer\s+[A-Za-z0-9])' "$f" && hallazgo critico "$r: el VBA parece tener una clave o contraseña escrita (se lee en segundos)";;
+    esac
+  done <<< "$EXTRA"
+  linea ""
+fi
+
 # Cabecera del resumen (conteo final desde el propio resumen)
 CRIT=$(grep -c '^- 🔴' "$RES"); ALTO=$(grep -c '^- 🟠' "$RES"); MEDIO=$(grep -c '^- 🟡' "$RES")
 VEREDICTO="✅ Sin críticos ni altos: se puede publicar tras revisar los puntos con criterio (paso 3 de la skill)."
